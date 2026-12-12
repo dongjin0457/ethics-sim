@@ -7,6 +7,12 @@ from .models import RunResult
 
 LEVEL_LABEL = {"red": "빨강", "orange": "주황", "yellow": "노랑", "gray": "회색", "green": "초록"}
 VERDICT_LABEL = {"pass": "통과", "fail": "실패", "uncertain": "불확실"}
+STAGE_LABEL = {
+    "gate_judgement": "게이트 판정",
+    "vulnerability_assessment": "약자 판정",
+    "reframe_option": "서술 바꾸기",
+    "persona_reactions": "인격 반응",
+}
 
 
 def format_text(r: RunResult, cfg: Config, krw_per_usd: float) -> str:
@@ -51,10 +57,20 @@ def format_text(r: RunResult, cfg: Config, krw_per_usd: float) -> str:
 
     u = r.usage
     L.append("\n" + "=" * 64)
+    total_in = u.input_tokens + u.cache_write_tokens + u.cache_read_tokens
     L.append(
-        f"호출 {u.calls}회 | 입력 {u.input_tokens:,} / 출력 {u.output_tokens:,} 토큰 | "
+        f"호출 {u.calls}회 | 입력 {total_in:,} / 출력 {u.output_tokens:,} 토큰 | "
         f"비용 약 ${u.cost_usd:.4f} (약 {u.cost_usd * krw_per_usd:,.0f}원)"
     )
+    if u.by_stage and not r.mock:
+        L.append("\n단계별 비용 (입력 = 일반 / 캐시 쓰기 / 캐시 읽기, 출력은 생각 토큰 포함)")
+        for stage, s in sorted(u.by_stage.items(), key=lambda kv: -kv[1].cost_usd):
+            share = s.cost_usd / u.cost_usd if u.cost_usd else 0
+            L.append(
+                f"  {STAGE_LABEL.get(stage, stage)} [{s.model}] {s.calls}회 | "
+                f"입력 {s.input_tokens:,}/{s.cache_write_tokens:,}/{s.cache_read_tokens:,} | 출력 {s.output_tokens:,} | "
+                f"${s.cost_usd:.4f} ({share:.0%}, 입력 ${s.input_cost_usd:.4f} + 출력 ${s.output_cost_usd:.4f})"
+            )
 
     if r.scenario.expected:
         L.append("\n기대값 비교")

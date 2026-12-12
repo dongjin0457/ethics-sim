@@ -97,6 +97,21 @@ def test_strict_schema(cfg):
     assert "minimum" in prompts.panel_schema(cfg.personas[:2])["properties"]["reactions"]["items"]["properties"]["acceptance"]
 
 
+def test_usage_by_stage():
+    from types import SimpleNamespace
+    from engine.llm import UsageTracker
+
+    t = UsageTracker({"m": {"input": 2.0, "output": 10.0, "cache_read": 0.1, "cache_write": 2.5}})
+    u = SimpleNamespace(input_tokens=1000, output_tokens=1000, cache_read_input_tokens=0, cache_creation_input_tokens=1000)
+    t.add("m", u, stage="gate_judgement")
+    t.add("m", u, stage="gate_judgement")
+    s = t.summary.by_stage["gate_judgement"]
+    assert s.calls == 2 and s.cache_write_tokens == 2000
+    # 입력 (1000*2 + 1000*2.5) + 출력 1000*10, 두 번
+    assert s.input_cost_usd == pytest.approx(2 * 4500 / 1e6)
+    assert t.summary.cost_usd == pytest.approx(2 * 14500 / 1e6)
+
+
 def test_budget_ledger(tmp_path):
     led = BudgetLedger(tmp_path / "u.json", monthly_usd=0.01)
     led.check()

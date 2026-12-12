@@ -144,13 +144,21 @@ class OptionResult(BaseModel):
     framings: dict[str, str] = {}
 
 
-class UsageSummary(BaseModel):
+class StageUsage(BaseModel):
+    """토큰 수는 API usage 그대로: input_tokens는 캐시되지 않은 입력만 센다."""
+    model: str = ""
     calls: int = 0
     input_tokens: int = 0
-    output_tokens: int = 0
+    output_tokens: int = 0  # 적응형 사고(thinking) 토큰 포함
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
     cost_usd: float = 0.0
+    input_cost_usd: float = 0.0   # 입력 + 캐시 쓰기 + 캐시 읽기
+    output_cost_usd: float = 0.0
+
+
+class UsageSummary(StageUsage):
+    by_stage: dict[str, StageUsage] = {}
 
 
 class RunResult(BaseModel):

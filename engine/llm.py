@@ -16,7 +16,7 @@ import random
 from pathlib import Path
 from typing import Any, Protocol
 
-from .models import UsageSummary
+from .models import StageUsage, UsageSummary
 
 # 구조화 출력이 지원하지 않는 제약. 지우고 설명(description)으로 옮긴다.
 _UNSUPPORTED = ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "minLength", "maxLength")
@@ -54,26 +54,31 @@ class UsageTracker:
         self.pricing = pricing
         self.summary = UsageSummary()
 
-    def add(self, model: str, usage: Any) -> None:
+    def add(self, model: str, usage: Any, stage: str = "기타") -> None:
         p = self.pricing.get(model)
         inp = getattr(usage, "input_tokens", 0) or 0
         out = getattr(usage, "output_tokens", 0) or 0
         cr = getattr(usage, "cache_read_input_tokens", 0) or 0
         cw = getattr(usage, "cache_creation_input_tokens", 0) or 0
-        s = self.summary
-        s.calls += 1
-        s.input_tokens += inp
-        s.output_tokens += out
-        s.cache_read_tokens += cr
-        s.cache_write_tokens += cw
+        in_cost = out_cost = 0.0
         if p:
-            s.cost_usd += (
-                inp * p["input"] + out * p["output"]
-                + cr * p.get("cache_read", p["input"]) + cw * p.get("cache_write", p["input"])
-            ) / 1_000_000
+            in_cost = (inp * p["input"] + cr * p.get("cache_read", p["input"])
+                       + cw * p.get("cache_write", p["input"])) / 1_000_000
+            out_cost = out * p["output"] / 1_000_000
+        st = self.summary.by_stage.setdefault(stage, StageUsage(model=model))
+        for s in (self.summary, st):
+            s.calls += 1
+            s.input_tokens += inp
+            s.output_tokens += out
+            s.cache_read_tokens += cr
+            s.cache_write_tokens += cw
+            s.input_cost_usd += in_cost
+            s.output_cost_usd += out_cost
+            s.cost_usd += in_cost + out_cost
 
-    def add_mock_call(self) -> None:
+    def add_mock_call(self, stage: str = "기타") -> None:
         self.summary.calls += 1
+        self.summary.by_stage.setdefault(stage, StageUsage(model="mock")).calls += 1
 
 
 class BudgetLedger:
@@ -152,7 +157,7 @@ class AnthropicClient:
             messages=[{"role": "user", "content": user}],
             output_config={"format": {"type": "json_schema", "schema": strict_schema(schema)}},
         )
-        self.tracker.add(model, resp.usage)
+        self.tracker.add(model, resp.usage, stage=tool_name)
         if resp.stop_reason == "max_tokens":
             raise RuntimeError(f"{tool_name}: 응답이 max_tokens({max_tokens})에서 잘렸습니다. 한도를 늘려야 합니다.")
         text = next((b.text for b in resp.content if b.type == "text"), None)
@@ -180,7 +185,7 @@ class MockClient:
 
     async def call_tool(self, *, model, system, user, tool_name, tool_description, schema,
                         max_tokens=4096, mock_context=None):
-        self.tracker.add_mock_call()
+        self.tracker.add_mock_call(stage=tool_name)
         ctx = mock_context or {}
         if tool_name == "gate_judgement":
             text: str = ctx["option_text"]
