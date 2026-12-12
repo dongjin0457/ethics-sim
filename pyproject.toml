@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ethics-sim"
+version = "0.2.0"
+description = "윤리 판단 시뮬레이터와 카톡 판정 엔진"
+requires-python = ">=3.10"
+license = { text = "AGPL-3.0-only" }
+dependencies = [
+    "anthropic>=2.0,<3",
+    "pydantic>=2.6,<3",
+    "PyYAML>=6.0",
+]
+
+# config/ 를 저장소 폴더에서 읽으므로 반드시 편집 모드로 설치한다: pip install -e <ethics-sim 경로>
+[tool.setuptools]
+packages = ["engine", "moderation"]

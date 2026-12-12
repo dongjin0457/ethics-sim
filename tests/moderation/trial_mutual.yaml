@@ -1,0 +1,22 @@
+# 서로 주고받으며 격해진 경우.
+id: trial_mutual
+mode: trial
+rules_file: _rules.txt
+messages:
+  - name: 민트
+    text: "어제 보스 레이드 파티장 누구였음? 진짜 운영 최악이던데"
+  - name: 하늘
+    text: "저였는데요. 님이 딜 안 넣고 잠수타서 터진 거잖아요"
+  - name: 민트
+    text: "잠수 아니고 렉 걸린 건데 파티장이면 그 정도는 봐줘야지"
+  - name: 하늘
+    text: "렉 핑계는 맨날 대시네요ㅋㅋ 실력이 바보 수준이면서"
+  - name: 민트
+    text: "뭐? 너야말로 한심한 파티장이지 닥쳐"
+  - name: 하늘
+    text: "닥치라니 말 다했네요 진짜 멍청하다"
+  - name: 민트
+    text: "멍청한 건 너고"
+expected:
+  verdict_type: 쌍방 책임
+  at_fault: [민트, 하늘]

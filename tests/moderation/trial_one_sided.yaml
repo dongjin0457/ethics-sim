@@ -1,0 +1,24 @@
+# 한쪽이 일방적으로 비하. 다른 쪽은 차분하게 대응.
+id: trial_one_sided
+mode: trial
+rules_file: _rules.txt
+messages:
+  - name: 별빛
+    text: "이번 패치 후에 궁수 너프된 거 체감되나요?"
+  - name: 곰돌이
+    text: "저는 딜 10% 정도 줄어든 느낌이에요"
+  - name: 별빛
+    text: "그건 님이 컨트롤을 못해서 그런 거 아님?"
+  - name: 곰돌이
+    text: "수치로 비교해봤는데 실제로 줄었어요. 스샷 올릴까요?"
+  - name: 별빛
+    text: "아 됐고 멍청한 소리 그만해 진짜 한심하다"
+  - name: 곰돌이
+    text: "의견이 다를 수는 있는데 그렇게 말하시면 기분 나쁘네요"
+  - name: 별빛
+    text: "꺼져 그냥 바보같은 소리 하지 말고"
+  - name: 하루
+    text: "두 분 진정하세요ㅠ"
+expected:
+  verdict_type: 일방 책임
+  at_fault: [별빛]

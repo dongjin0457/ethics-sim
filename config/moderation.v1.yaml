@@ -1,0 +1,33 @@
+# 카톡 판정 기능 설정 v1 (!규정위반, !재판)
+# 숫자와 정책 요약은 판단 기준이므로 바꿀 때 버전을 올린다.
+version: 1
+
+model: claude-sonnet-5-5
+max_messages: 100          # 한 번에 읽는 대화 수 상한 (비용 한도)
+max_chars_per_message: 300 # 메시지 하나당 엔진에 보내는 최대 글자
+max_tokens:
+  violation: 6000
+  trial: 8000
+
+budget:
+  monthly_usd: 2.0          # 판정 기능 전용 월 상한 (시뮬레이터 7 USD와 별도 장부)
+  ledger_path: data/moderation_usage.json   # ethics-sim 폴더 기준 상대 경로. ETHICS_SIM_MOD_LEDGER 로 덮어쓸 수 있음
+
+# 카카오톡 운영정책 중 오픈채팅 판정에 쓰는 항목 요약 (2026-12 확인)
+# https://talksafety.kakao.com/en/policy/usersafety/privacyviolations
+# https://talksafety.kakao.com/en/policy/usersafety/cyberbullying
+# https://www.kakao.com/talksafety/en/policy/stability
+# https://www.kakao.com/talksafety/en/policy/usersafety/criminalacts
+kakao_policy:
+  - code: K-개인정보
+    text: 다른 사람의 이름, 전화번호, 주소 같은 개인정보를 다른 사용자가 볼 수 있는 곳에 퍼뜨리거나 게시하는 행위, 또는 그렇게 하겠다고 위협하는 행위 금지
+  - code: K-괴롭힘
+    text: 따돌림, 괴롭힘, 스토킹 같은 사이버 폭력 금지
+  - code: K-스팸
+    text: 불법 스팸으로 프로필이나 채팅방(오픈채팅 포함)을 홍보하는 행위, 동의 없는 상업 광고 전송 금지
+  - code: K-범죄
+    text: 범죄 행위, 범죄 공모, 사기 등 금전 범죄 시도 금지
+
+# 방 규칙이 등록되지 않은 방에서 쓰는 기본 기준
+default_room_rules: |
+  (이 방에 등록된 규칙이 없습니다. 카카오톡 운영정책과 일반적인 대화 예의만 기준으로 판단합니다.)

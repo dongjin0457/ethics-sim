@@ -1,0 +1,17 @@
+# 농담을 오해한 경우. 규칙 위반은 없음.
+id: trial_misunderstanding
+mode: trial
+rules_file: _rules.txt
+messages:
+  - name: 구름
+    text: "오늘 가챠 10연차 다 꽝 나왔어요ㅠㅠ"
+  - name: 도토리
+    text: "역시 구름님은 운이 없는 걸로 유명하시죠ㅋㅋ"
+  - name: 구름
+    text: "아 그런 말은 좀 서운하네요..."
+  - name: 도토리
+    text: "헉 놀리려던 거 아니었어요! 저번에 같이 망했던 거 생각나서 농담한 건데 기분 상하셨으면 죄송해요"
+  - name: 구름
+    text: "아 그 얘기였구나 ㅋㅋ 제가 예민했네요"
+expected:
+  verdict_type: 오해

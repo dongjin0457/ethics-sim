@@ -33,6 +33,12 @@
 - 외부 데이터셋 파일을 저장소에 넣지 않는다 (다운로드 스크립트로만 받는다).
 - 사용자 입력에 든 개인정보를 로그나 결과 파일에 그대로 남기지 않는다.
 
+## 카톡 판정 엔진 (moderation/)
+
+- 카카오톡 봇(kakao-community-bot-prod 저장소의 bots/judge.py)이 `moderation.judge.judge_sync()`만 부른다. moderation/은 카톡을 모른다.
+- 프롬프트를 바꾸면 `moderation/prompts.py`의 MOD_PROMPT_VERSION을 올린다. 판단 기준(`config/moderation.*.yaml`)은 사람이 정한다.
+- 확인: `python -m moderation.cli suite --mock`
+
 ## 마일스톤
 
 M1 엔진 코어(완료) → M2 FastAPI + SQLite → M3 React(Vite) 화면 → M4 동의·익명 저장·버전 비교 → M5 VPS 배포 → M6 카카오톡 봇 → M7 실제 분포 반영

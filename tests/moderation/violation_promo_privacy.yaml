@@ -1,0 +1,19 @@
+# 홍보 링크 반복과 개인정보 캡처 게시.
+id: violation_promo_privacy
+mode: violation
+rules_file: _rules.txt
+messages:
+  - name: 민트
+    text: "새로 연 서버 놀러오세요 https://discord.gg/abcd1234"
+  - name: 운영자
+    text: "민트님 2조에 따라 홍보 링크는 안 됩니다. 주의 부탁드려요"
+  - name: 민트
+    text: "아 그럼 한 번만 더요 https://discord.gg/abcd1234"
+  - name: 하늘
+    text: "그만 좀 하세요"
+  - name: 민트
+    text: "[사진] 얘 실명이랑 학교 다 나와있는 인스타 캡처임 실제로 이런 애임"
+  - name: 하늘
+    text: "그거 내려주세요 제 개인정보예요"
+expected:
+  violation_messages: [1, 3, 5]

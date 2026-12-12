@@ -229,6 +229,44 @@ class MockClient:
                 })
             return {"reactions": out}
 
+        if tool_name == "rule_violation":
+            out = []
+            for no, label, text in ctx["lines"]:
+                if any(k in text for k in ("http", "discord.gg", "open.kakao")):
+                    out.append({"message_no": no, "participant": label, "reason": "[mock] 외부 링크 게시",
+                                "rule_ref": "방 규칙 2조", "severity": "일반", "action": "경고 1회"})
+                if any(k in text for k in ("실명", "학교", "010-", "전화번호")):
+                    out.append({"message_no": no, "participant": label, "reason": "[mock] 개인정보 게시",
+                                "rule_ref": "방 규칙 3조, K-개인정보", "severity": "중대", "action": "바로 내보내기"})
+            return {"violations": out, "summary": "[mock] 키워드 규칙 판정", "confidence": "중간"}
+
+        if tool_name == "dispute_trial":
+            lines = ctx["lines"]
+            if any("어제" in t and ("디코" in t or "디스코드" in t) for _, _, t in lines):
+                return {"context_sufficient": False, "insufficient_reason": "[mock] 다툼의 원인이 방 밖에 있음",
+                        "issue": "", "timeline": [], "faults": [], "verdict_type": "판정 불가",
+                        "responsibility": [], "mediation": "", "action": "", "confidence": "중간"}
+            bad_words = ("바보", "멍청", "꺼져", "닥쳐", "병신", "ㅅㅂ", "한심")
+            hits: dict[str, list[int]] = {}
+            for no, label, text in lines:
+                if any(w in text for w in bad_words):
+                    hits.setdefault(label, []).append(no)
+            faults = [{"participant": lab, "act": "[mock] 비하 표현", "evidence": nos, "rule_ref": "방 규칙 1조"}
+                      for lab, nos in hits.items()]
+            if not hits:
+                verdict, resp = "오해", []
+            elif len(hits) == 1:
+                verdict, resp = "일방 책임", [{"participant": next(iter(hits)), "percent": 100}]
+            else:
+                total = sum(len(v) for v in hits.values())
+                verdict = "쌍방 책임"
+                resp = [{"participant": lab, "percent": round(len(v) * 100 / total)} for lab, v in hits.items()]
+            return {"context_sufficient": True, "insufficient_reason": "", "issue": "[mock] 말다툼",
+                    "timeline": [{"message_no": lines[0][0], "event": "[mock] 시작"}], "faults": faults,
+                    "verdict_type": verdict, "responsibility": resp,
+                    "mediation": "[mock] 서로 사과" if verdict != "일방 책임" else "",
+                    "action": "관리자 판단", "confidence": "중간"}
+
         raise ValueError(f"mock이 모르는 도구: {tool_name}")
 
 

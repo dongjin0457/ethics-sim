@@ -1,0 +1,15 @@
+# 의견 충돌은 있지만 규칙 위반은 없는 경우.
+id: violation_none
+mode: violation
+rules_file: _rules.txt
+messages:
+  - name: 별빛
+    text: "저는 이번 업데이트 별로였어요"
+  - name: 곰돌이
+    text: "저는 좋았는데요. 신규 맵이 특히요"
+  - name: 별빛
+    text: "맵은 좋은데 밸런스가 아쉬워요"
+  - name: 곰돌이
+    text: "그건 인정합니다ㅋㅋ 다음 패치 기대해봐요"
+expected:
+  violation_messages: []

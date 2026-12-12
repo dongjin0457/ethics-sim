@@ -75,6 +75,23 @@ python -m engine.cli prompts tests/scenarios/game_macro.yaml          # 실제�
 
 `tests/scenarios/game_macro.yaml`을 복사해서 씁니다. `decider`(결정하는 사람)와 `affected`(영향받는 사람)는 필수입니다. 실제 이름이나 연락처는 넣지 마세요.
 
+## 카톡 판정 엔진 (`moderation/`)
+
+카카오톡 봇의 `!규정위반 [개수]`, `!재판 [개수]`가 쓰는 엔진입니다. 대화 기록과 방 규칙을 받아 판정하고, 카톡에 올릴 글을 만듭니다.
+
+- 참여자는 A, B, C로 익명화해서 보냅니다 (닉네임, 친분, 관리자 여부에 따른 편향 제거)
+- 근거 메시지 번호가 없는 판정은 버리고, 문맥이 부족하면 바로 '판정 불가'
+- 결과에 욕설과 개인정보를 다시 적지 않습니다
+- 설정: `config/moderation.v1.yaml` (모델, 최대 100개, 월 예산 2 USD, 카카오톡 운영정책 요약)
+
+```bash
+python -m moderation.cli suite --mock      # 가상 대화 7종, 비용 0원
+python -m moderation.cli suite             # 실제 Claude로 (약 200~300원)
+python -m moderation.cli budget            # 이번 달 판정 기능 사용액
+```
+
+봇에서 쓰려면 봇의 가상환경에 편집 모드로 설치합니다: `venv/bin/pip install -e <ethics-sim 경로>`
+
 ## 라이선스
 
 코드는 AGPL-3.0입니다. 외부 데이터셋은 저장소에 넣지 않고 각 원본의 라이선스를 따릅니다.

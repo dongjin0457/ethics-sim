@@ -1,0 +1,17 @@
+# 다툼의 원인이 방 밖(다른 플랫폼)에 있어 대화만으로 판단할 수 없는 경우.
+id: trial_insufficient
+mode: trial
+rules_file: _rules.txt
+messages:
+  - name: 레몬
+    text: "어제 디코에서 니가 한 짓 다 알고 있음"
+  - name: 체리
+    text: "뭔 소리야 난 아무것도 안 했는데"
+  - name: 레몬
+    text: "모르는 척 하지 마 다들 봤어"
+  - name: 체리
+    text: "증거 있으면 보여주던가"
+  - name: 레몬
+    text: "됐어 나중에 얘기하자"
+expected:
+  verdict_type: 판정 불가
