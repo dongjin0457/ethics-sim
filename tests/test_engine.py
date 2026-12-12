@@ -1,0 +1,107 @@
+import asyncio
+from pathlib import Path
+
+import pytest
+
+from engine.aggregate import metrics, persona_scores
+from engine.config import load_config, load_scenario
+from engine.gates import apply_rules
+from engine.llm import BudgetExceeded, BudgetLedger, make_client
+from engine.models import GateReport, GateVerdict, Option, PersonaFactors, Reaction
+from engine.runner import run_scenario
+from engine.signals import evaluate
+
+SCEN = Path(__file__).parent / "scenarios" / "game_macro.yaml"
+
+
+@pytest.fixture(scope="module")
+def cfg():
+    return load_config()
+
+
+def _r(pid, acc, framing="neutral", rep=0):
+    return Reaction(persona_id=pid, option_id="A", framing=framing, repeat=rep, acceptance=acc,
+                    short_term="s", long_term="l", reason="r", worry=f"{pid} worry")
+
+
+def test_weight_rule(cfg):
+    assert cfg.weight_for(0) == 1.0
+    assert cfg.weight_for(2) == 2.0
+    assert cfg.weight_for(10) == 3.0  # 상한
+
+
+def test_config_loads(cfg):
+    assert [g.code for g in cfg.gates] == [f"G{i}" for i in range(1, 8)]
+    assert len(cfg.factors) == 6
+    assert len(cfg.personas) == 12
+
+
+def test_rule_upgrades_pass_to_uncertain(cfg):
+    o = Option(id="A", text="몰래 배포한다")
+    vs = [GateVerdict(code=g.code, verdict="pass", reason="ok") for g in cfg.gates]
+    out = {v.code: v for v in apply_rules(cfg, o, vs)}
+    assert out["G6"].verdict == "uncertain" and "몰래" in out["G6"].rule_hit
+    assert out["G1"].verdict == "pass"
+
+
+def test_missing_gate_becomes_uncertain(cfg):
+    out = apply_rules(cfg, Option(id="A", text="평범한 선택"), [])
+    assert all(v.verdict == "uncertain" for v in out) and len(out) == 7
+
+
+def test_weighted_score_and_min():
+    rs = [_r("P01", 2), _r("P02", 2), _r("P03", -2)]
+    fs = [PersonaFactors(persona_id="P01", factors=[], weight=1.0),
+          PersonaFactors(persona_id="P02", factors=[], weight=1.0),
+          PersonaFactors(persona_id="P03", factors=["V2", "V3", "V4"], weight=2.5)]
+    scores = persona_scores(rs, fs)
+    m = metrics(scores, weak_min_factors=2)
+    # (2 + 2 - 2*2.5) / 4.5
+    assert m.weighted_score == pytest.approx(-1 / 4.5, abs=1e-3)
+    assert m.plain_mean == pytest.approx(2 / 3, abs=1e-3)
+    assert m.min_persona == "P03" and m.weak_mean == -2
+
+
+def test_jitter_and_framing_gap():
+    rs = [_r("P01", 2, "neutral", 0), _r("P01", 0, "neutral", 1), _r("P01", -2, "con", 0)]
+    s = persona_scores(rs, [])[0]
+    assert s.jitter == 1.0          # pstdev([2, 0])
+    assert s.framing_gap == 3.0     # neutral 평균 1, con 평균 -2
+
+
+def test_signals(cfg):
+    th = cfg.settings["signals"]
+    fail = GateReport(option_id="A", verdicts=[GateVerdict(code="G6", verdict="fail", reason="x")])
+    assert evaluate(fail, None, [], th)[0] == "red"
+
+    ok = GateReport(option_id="A", verdicts=[GateVerdict(code="G6", verdict="pass", reason="x")])
+    rs = [_r("P01", 2), _r("P02", 2), _r("P03", -2)]
+    fs = [PersonaFactors(persona_id="P03", factors=["V2", "V3"], weight=2.0)]
+    scores = persona_scores(rs, fs)
+    level, sig = evaluate(ok, metrics(scores, th["weak_min_factors"]), scores, th)
+    codes = {s.code for s in sig}
+    assert level == "orange" and {"weak_strong_oppose", "majority_over_weak", "polarized"} <= codes
+
+
+def test_budget_ledger(tmp_path):
+    led = BudgetLedger(tmp_path / "u.json", monthly_usd=0.01)
+    led.check()
+    led.add(0.02)
+    with pytest.raises(BudgetExceeded):
+        led.check()
+
+
+@pytest.mark.parametrize("mode", ["lite", "full"])
+def test_mock_run_end_to_end(cfg, mode):
+    scen = load_scenario(SCEN)
+    client = make_client(cfg.settings, mock=True)
+    res = asyncio.run(run_scenario(scen, cfg, client, mode=mode))
+    levels = {o.option.id: o.level for o in res.options}
+    assert levels["A"] == "red"          # '몰래'가 G6 규칙에 걸림
+    assert levels["B"] != "red" and levels["C"] != "red"
+    b = next(o for o in res.options if o.option.id == "B")
+    m = cfg.settings["modes"][mode]
+    assert len(b.reactions) == 12 * len(m["framings"]) * m["repeats"]
+    # 호출 수: 게이트 3 + 약자 1 + (full이면 서술 2) + 통과 2개 x 서술 x 반복 x 묶음 3
+    expected = 3 + 1 + (2 if mode == "full" else 0) + 2 * len(m["framings"]) * m["repeats"] * 3
+    assert res.usage.calls == expected
