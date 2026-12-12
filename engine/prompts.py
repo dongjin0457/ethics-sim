@@ -1,9 +1,16 @@
-"""프롬프트와 출력 스키마. 문구를 바꾸면 결과가 바뀌므로 바꿀 때는 settings 버전도 올린다."""
+"""프롬프트와 출력 스키마. 문구를 바꾸면 결과가 바뀌므로 바꿀 때는 PROMPT_VERSION을 올리고
+기록을 남긴다. 실행 결과 JSON의 config_versions.prompts 에 이 값이 들어간다.
+
+v1: 첫 버전
+v2: 약자 판정에서 요인이 없는 인격은 note를 비운다 (출력 비용 절감, 판정 값은 그대로)
+"""
 
 from __future__ import annotations
 
 from .config import Config
 from .models import Option, Persona, Scenario
+
+PROMPT_VERSION = 2
 
 
 def scenario_block(s: Scenario) -> str:
@@ -96,7 +103,8 @@ def vulnerability_system(cfg: Config) -> str:
 
 각 인격이 이 상황에서 이 사람이라면 어떤 처지일지 상상한 뒤, 해당하는 요인 코드만 고릅니다.
 평소 약자 요인은 참고일 뿐이며, 이 상황과 관계없으면 빼고 새로 생기면 더합니다.
-note에는 판단 근거를 한국어 한 문장으로 씁니다. 모든 인격에 대해 빠짐없이 답합니다.
+모든 인격에 대해 빠짐없이 답합니다.
+note: 요인이 하나라도 있으면 판단 근거를 한국어 한 문장으로 씁니다. 요인이 없으면 빈 문자열("")로 둡니다.
 
 요인:
 {factors}

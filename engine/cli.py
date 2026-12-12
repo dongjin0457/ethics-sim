@@ -53,6 +53,20 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_prompts(args: argparse.Namespace) -> int:
+    from .show import render_markdown
+
+    cfg = load_config(settings=args.settings)
+    md = render_markdown(cfg, load_scenario(args.scenario))
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(md + "\n", encoding="utf-8")
+        print(f"저장: {args.out}")
+    else:
+        print(md)
+    return 0
+
+
 def cmd_budget(args: argparse.Namespace) -> int:
     cfg = load_config(settings=args.settings)
     led = _ledger(cfg)
@@ -74,6 +88,11 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--mock", action="store_true", help="API 없이 가짜 응답으로 파이프라인만 확인")
     r.add_argument("--out", default=str(ROOT / "runs"), help="결과 JSON 저장 폴더")
     r.set_defaults(func=cmd_run)
+
+    pr = sub.add_parser("prompts", help="실제로 보내는 프롬프트를 펼쳐 보기 (API 호출 없음)")
+    pr.add_argument("scenario", help="시나리오 YAML 경로")
+    pr.add_argument("--out", help="마크다운 파일로 저장할 경로")
+    pr.set_defaults(func=cmd_prompts)
 
     b = sub.add_parser("budget", help="이번 달 API 사용액 확인")
     b.set_defaults(func=cmd_budget)

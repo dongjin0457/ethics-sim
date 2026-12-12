@@ -16,7 +16,8 @@
 
 - `engine/`은 화면을 모른다. 웹(`api/`, `web/`)과 봇(`bots/`)은 `engine.runner.run_scenario()`만 부른다.
 - 모델 이름, 가격, 문턱 값은 `config/settings.*.yaml`에만 둔다. 코드에 숫자를 박지 않는다.
-- 판단 기준이나 프롬프트(`engine/prompts.py`)를 바꾸면 설정 파일 버전을 올린다.
+- 판단 기준(`config/`)을 바꾸면 그 설정 파일의 버전을 올린다.
+- 프롬프트(`engine/prompts.py`)를 바꾸면 `PROMPT_VERSION`을 올리고 파일 머리말에 변경 내용을 한 줄 적은 뒤, `python -m engine.cli prompts tests/scenarios/game_macro.yaml --out docs/prompts.md`로 문서를 다시 만든다.
 - 순수 계산(`aggregate.py`, `signals.py`)은 LLM 없이 테스트한다.
 
 ## 확인 방법

@@ -201,7 +201,8 @@ class MockClient:
 
         if tool_name == "vulnerability_assessment":
             return {"personas": [
-                {"persona_id": p["id"], "factors": p["default_factors"], "note": "[mock] 기본 요인 사용"}
+                {"persona_id": p["id"], "factors": p["default_factors"],
+                 "note": "[mock] 기본 요인 사용" if p["default_factors"] else ""}
                 for p in ctx["personas"]
             ]}
 

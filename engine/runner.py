@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 from typing import Awaitable, TypeVar
 
-from . import aggregate, gates, panel, signals, vulnerability
+from . import aggregate, gates, panel, prompts, signals, vulnerability
 from .config import ROOT, Config
 from .llm import BudgetLedger, LLMClient
 from .models import OptionResult, Reaction, RunResult, Scenario
@@ -94,7 +94,7 @@ async def run_scenario(
         scenario=scenario,
         mode=mode,
         mock=client.is_mock,
-        config_versions=cfg.versions,
+        config_versions={**cfg.versions, "prompts": prompts.PROMPT_VERSION},
         models=dict(cfg.settings["models"]),
         vulnerabilities=vulns,
         options=option_results,

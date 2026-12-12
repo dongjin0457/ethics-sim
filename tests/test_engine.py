@@ -112,6 +112,14 @@ def test_usage_by_stage():
     assert t.summary.cost_usd == pytest.approx(2 * 14500 / 1e6)
 
 
+def test_prompts_doc_is_current(cfg):
+    """docs/prompts.md 가 지금 코드의 프롬프트와 같은지 확인한다 (프롬프트를 바꾸고 문서를 안 고치면 실패)."""
+    from engine.show import render_markdown
+
+    doc = Path(__file__).parent.parent / "docs" / "prompts.md"
+    assert doc.read_text(encoding="utf-8").strip() == render_markdown(cfg, load_scenario(SCEN)).strip()
+
+
 def test_budget_ledger(tmp_path):
     led = BudgetLedger(tmp_path / "u.json", monthly_usd=0.01)
     led.check()
