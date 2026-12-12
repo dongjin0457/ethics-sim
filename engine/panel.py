@@ -25,7 +25,7 @@ async def reframe(client: LLMClient, cfg: Config, scenario: Scenario, option: Op
         tool_name="reframe_option",
         tool_description="선택지를 지지하는 쪽과 비판하는 쪽 서술로 다시 쓴다.",
         schema=prompts.REFRAME_SCHEMA,
-        max_tokens=800,
+        max_tokens=1500,
         mock_context={"option_text": option.text},
     )
     return {"neutral": option.text, "pro": raw["pro"], "con": raw["con"]}
@@ -55,7 +55,7 @@ async def react_group(
             tool_name="persona_reactions",
             tool_description="각 인격의 반응을 기록한다.",
             schema=prompts.panel_schema(pending),
-            max_tokens=600 * len(pending) + 200,
+            max_tokens=1000 * len(pending) + 500,
             mock_context={
                 "personas": [p.model_dump() for p in pending],
                 "option_id": option.id,
@@ -65,7 +65,13 @@ async def react_group(
         )
         wanted = {p.id for p in pending}
         for r in raw.get("reactions", []):
-            pid = r.get("persona_id")
+            pid = str(r.get("persona_id", "")).upper()
+            # 구조화 출력은 숫자 범위를 강제하지 못하므로 -2~2로 자른다
+            try:
+                acc = max(-2, min(2, int(r.get("acceptance", 0))))
+            except (TypeError, ValueError):
+                continue
+            r = {**r, "persona_id": pid, "acceptance": acc}
             if pid in wanted and pid not in got:
                 try:
                     got[pid] = Reaction(option_id=option.id, framing=framing, repeat=repeat, **r)

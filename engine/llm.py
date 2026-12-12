@@ -1,11 +1,13 @@
 """Claude 호출, 비용 집계, 월 예산 장부, 그리고 API 없이 돌려보는 mock 클라이언트.
 
 모델 이름과 가격은 config/settings.*.yaml 에서만 정한다.
-모든 호출은 '도구 하나를 반드시 쓰게' 해서 JSON 스키마에 맞는 출력만 받는다.
+모든 호출은 구조화 출력(output_config.format, json_schema)으로 스키마에 맞는 JSON만 받는다.
+새 모델은 tool_choice로 도구를 강제하는 방식을 지원하지 않는다.
 """
 
 from __future__ import annotations
 
+import copy
 import datetime as dt
 import hashlib
 import json
@@ -15,6 +17,30 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from .models import UsageSummary
+
+# 구조화 출력이 지원하지 않는 제약. 지우고 설명(description)으로 옮긴다.
+_UNSUPPORTED = ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "minLength", "maxLength")
+
+
+def strict_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    """구조화 출력 규칙에 맞게 스키마를 고친다: 모든 object에 additionalProperties=false,
+    지원하지 않는 숫자/길이 제약은 description으로 옮긴다. 원본은 건드리지 않는다."""
+
+    def walk(node: Any) -> Any:
+        if isinstance(node, dict):
+            node = dict(node)
+            moved = [f"{k}={node.pop(k)}" for k in _UNSUPPORTED if k in node]
+            if moved:
+                desc = node.get("description", "")
+                node["description"] = (desc + " " if desc else "") + "(" + ", ".join(moved) + ")"
+            if node.get("type") == "object":
+                node["additionalProperties"] = False
+            return {k: walk(v) for k, v in node.items()}
+        if isinstance(node, list):
+            return [walk(x) for x in node]
+        return node
+
+    return walk(copy.deepcopy(schema))
 
 
 class BudgetExceeded(RuntimeError):
@@ -124,14 +150,15 @@ class AnthropicClient:
             # 매번 같은 앞부분(정의, 인격 목록)은 캐시해서 비용을 줄인다
             system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
             messages=[{"role": "user", "content": user}],
-            tools=[{"name": tool_name, "description": tool_description, "input_schema": schema}],
-            tool_choice={"type": "tool", "name": tool_name},
+            output_config={"format": {"type": "json_schema", "schema": strict_schema(schema)}},
         )
         self.tracker.add(model, resp.usage)
-        for block in resp.content:
-            if block.type == "tool_use" and block.name == tool_name:
-                return dict(block.input)
-        raise RuntimeError(f"{tool_name} 도구 응답이 없습니다: stop_reason={resp.stop_reason}")
+        if resp.stop_reason == "max_tokens":
+            raise RuntimeError(f"{tool_name}: 응답이 max_tokens({max_tokens})에서 잘렸습니다. 한도를 늘려야 합니다.")
+        text = next((b.text for b in resp.content if b.type == "text"), None)
+        if text is None:
+            raise RuntimeError(f"{tool_name}: 텍스트 응답이 없습니다 (stop_reason={resp.stop_reason})")
+        return json.loads(text)
 
 
 class MockClient:

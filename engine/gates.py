@@ -34,13 +34,18 @@ async def judge_option(client: LLMClient, cfg: Config, scenario: Scenario, optio
         tool_name="gate_judgement",
         tool_description="선택지 하나에 대한 바닥 게이트 판정 결과를 기록한다.",
         schema=prompts.gate_schema(cfg),
-        max_tokens=2048,
+        max_tokens=4096,
         mock_context={
             "option_text": option.text,
             "gates": [g.model_dump() for g in cfg.gates],
         },
     )
-    verdicts = [GateVerdict(**v) for v in raw.get("verdicts", [])]
+    verdicts = [
+        GateVerdict(code=str(v.get("code", "")).upper(), verdict=str(v.get("verdict", "uncertain")).lower(),
+                    reason=v.get("reason", ""))
+        for v in raw.get("verdicts", [])
+        if str(v.get("verdict", "")).lower() in ("pass", "fail", "uncertain")
+    ]
     return GateReport(
         option_id=option.id,
         verdicts=apply_rules(cfg, option, verdicts),

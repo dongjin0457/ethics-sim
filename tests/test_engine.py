@@ -83,6 +83,20 @@ def test_signals(cfg):
     assert level == "orange" and {"weak_strong_oppose", "majority_over_weak", "polarized"} <= codes
 
 
+def test_strict_schema(cfg):
+    from engine import prompts
+    from engine.llm import strict_schema
+
+    s = strict_schema(prompts.panel_schema(cfg.personas[:2]))
+    assert s["additionalProperties"] is False
+    item = s["properties"]["reactions"]["items"]
+    assert item["additionalProperties"] is False
+    acc = item["properties"]["acceptance"]
+    assert "minimum" not in acc and "maximum" not in acc and "minimum=-2" in acc["description"]
+    # 원본 스키마는 바뀌지 않는다
+    assert "minimum" in prompts.panel_schema(cfg.personas[:2])["properties"]["reactions"]["items"]["properties"]["acceptance"]
+
+
 def test_budget_ledger(tmp_path):
     led = BudgetLedger(tmp_path / "u.json", monthly_usd=0.01)
     led.check()
