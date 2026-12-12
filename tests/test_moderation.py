@@ -98,3 +98,12 @@ def test_max_messages_cap():
     entries = [E(f"u{i % 3}", f"메시지 {i}") for i in range(150)]
     r = asyncio.run(judge("violation", entries, None, mock=True))
     assert r.n_messages == 100
+
+
+def test_named_handles_bare_labels():
+    from moderation.judge import _named
+    names = {"A": "민트", "B": "하늘", "K": "K"}
+    assert _named("참여자 A가 참여자B에게 사과", names) == "민트가 하늘에게 사과"
+    assert _named("A가 B님에게, A와 B 모두", names) == "민트가 하늘님에게, 민트와 하늘 모두"
+    # 영문 단어 속 대문자, 없는 라벨, 숫자 붙은 표현은 그대로
+    assert _named("OK, AI 판단, C등급, A1, K-개인정보", names) == "OK, AI 판단, C등급, A1, K-개인정보"

@@ -199,11 +199,17 @@ def validate_trial(raw: dict[str, Any], n: int, labels: set[str]) -> tuple[dict[
 
 # ---------------------------------------------------------------- 카톡용 글
 
-_LABEL_RE = re.compile(r"참여자\s?([A-Z]\d*)")
+# "참여자 A" 꼴, 또는 모델이 "참여자"를 빼먹고 쓴 맨 라벨("A가", "B님", "A와 B").
+# 맨 라벨은 앞뒤에 영문·숫자가 붙지 않은 대문자만 잡고("K-개인정보" 같은 정책 코드 제외), 실제 라벨 목록에 있을 때만 바꾼다.
+# 한 번의 치환으로 처리해서 바꾼 닉네임 속 글자를 다시 바꾸지 않는다.
+_LABEL_RE = re.compile(r"참여자\s?([A-Z]\d*)(?![A-Za-z0-9])|(?<![A-Za-z0-9])([A-Z]\d*)(?![A-Za-z0-9\-])")
 
 
 def _named(text: str, names: dict[str, str]) -> str:
-    return _LABEL_RE.sub(lambda m: names.get(m.group(1), m.group(0)), text)
+    def sub(m: re.Match) -> str:
+        lab = m.group(1) or m.group(2)
+        return names.get(lab, m.group(0))
+    return _LABEL_RE.sub(sub, text or "")
 
 
 def _who(label: str, names: dict[str, str]) -> str:
