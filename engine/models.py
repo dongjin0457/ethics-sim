@@ -82,11 +82,16 @@ class GateReport(BaseModel):
 
 # ---------- 약자 판정 ----------
 
+Relation = Literal["direct", "indirect", "none"]
+
+
 class PersonaFactors(BaseModel):
     persona_id: str
     factors: list[str]
     weight: float
     note: str = ""
+    relation: Relation = "direct"   # 상황과의 관계 (v2부터)
+    relation_note: str = ""
 
 
 # ---------- 인격 반응 ----------

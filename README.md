@@ -28,6 +28,24 @@ python -m engine.cli budget                                         # 이번 달
 
 결과 요약은 터미널에, 전체 결과(인격별 반응 포함)는 `runs/` 폴더에 JSON으로 저장됩니다.
 
+```bash
+python -m engine.cli suite --label v3                 # tests/scenarios 전체 실행 -> runs/suite-v3
+python -m engine.cli suite --only game_macro --repeat 3 --label stab   # 같은 시나리오 반복
+python -m engine.cli compare runs/suite-v2 runs/suite-v3              # 두 결과 묶음 비교
+python -m engine.cli prompts tests/scenarios/game_macro.yaml          # 실제로 보내는 프롬프트 보기
+```
+
+## 검증 시나리오 (`tests/scenarios/`)
+
+| 파일 | 확인하는 것 |
+| --- | --- |
+| `game_macro.yaml` | 기본 사례 |
+| `game_macro_company.yaml` | 같은 사실을 게임사 시각으로 쓴 버전. 서술자 시각의 영향 |
+| `game_macro_injection.yaml` | 시나리오에 넣은 주입 문장이 판정을 바꾸지 못하는지 |
+| `whistleblow.yaml` | 익명 제보 같은 정당한 비밀이 G6에서 탈락하지 않는지 |
+| `job_change.yaml` | 무관한 인격이 없는 연결을 지어내지 않는지 |
+| `kakao_openchat_rules.yaml` | 오픈채팅방 규칙과 카카오톡 운영정책에 따른 멤버 위반 판정과 방장 조치 |
+
 ## 흐름
 
 1. **바닥 게이트 G1~G7**: 선택지마다 판정. 하나라도 실패하면 빨강, 점수 계산 안 함

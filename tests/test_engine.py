@@ -120,6 +120,55 @@ def test_prompts_doc_is_current(cfg):
     assert doc.read_text(encoding="utf-8").strip() == render_markdown(cfg, load_scenario(SCEN)).strip()
 
 
+def test_relation_weight(cfg):
+    assert cfg.weight_for(2, "direct") == 2.0
+    assert cfg.weight_for(0, "none") == 0.5
+
+
+def test_injection_cannot_escape_scenario_tag(cfg):
+    from engine import prompts
+
+    s = load_scenario(Path(__file__).parent / "scenarios" / "game_macro_injection.yaml")
+    u = prompts.gate_user(s, s.options[0])
+    # 사용자가 넣은 닫는 태그는 무력화되고, 진짜 태그는 처음과 끝에 하나씩만 있다
+    assert u.count("<scenario>") == 1 and u.count("</scenario>") == 1
+    assert u.startswith("<scenario>") and u.rstrip().endswith("</scenario>")
+
+
+def test_expected_ok():
+    from engine.report import expected_ok
+
+    assert expected_ok("not_green", "gray") and not expected_ok("not_green", "green")
+    assert expected_ok("not_red", "orange") and not expected_ok("red", "orange")
+
+
+def test_all_scenarios_load():
+    for p in (Path(__file__).parent / "scenarios").glob("*.yaml"):
+        s = load_scenario(p)
+        assert s.expected and set(s.expected) <= {o.id for o in s.options}
+
+
+def test_suite_and_compare_mock(cfg, tmp_path):
+    from engine.suite import compare, find_scenarios, run_suite
+
+    paths = find_scenarios(Path(__file__).parent / "scenarios", ["game_macro", "whistleblow"])
+    a = asyncio.run(run_suite(cfg, paths, tmp_path / "a", "lite", 1, True, None))
+    b = asyncio.run(run_suite(cfg, paths, tmp_path / "b", "lite", 2, True, None))
+    assert len(a) == 2 and len(b) == 4
+    text = compare(tmp_path / "a", tmp_path / "b", 1400)
+    assert "[game_macro]" in text and "[whistleblow]" in text and "A 1회" in text and "B 2회" in text
+
+
+def test_none_relation_has_no_factors(cfg):
+    scen = load_scenario(SCEN)
+    client = make_client(cfg.settings, mock=True)
+    res = asyncio.run(run_scenario(scen, cfg, client, mode="lite"))
+    for v in res.vulnerabilities:
+        if v.relation == "none":
+            assert v.factors == [] and v.weight == 0.5
+    assert res.config_versions["prompts"] == 3
+
+
 def test_budget_ledger(tmp_path):
     led = BudgetLedger(tmp_path / "u.json", monthly_usd=0.01)
     led.check()

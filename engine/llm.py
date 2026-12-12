@@ -200,11 +200,14 @@ class MockClient:
             return {"verdicts": verdicts, "legal_risk": False, "legal_reason": ""}
 
         if tool_name == "vulnerability_assessment":
-            return {"personas": [
-                {"persona_id": p["id"], "factors": p["default_factors"],
-                 "note": "[mock] 기본 요인 사용" if p["default_factors"] else ""}
-                for p in ctx["personas"]
-            ]}
+            out = []
+            for p in ctx["personas"]:
+                # 재현 가능한 가짜 관계: 대부분 indirect, 일부 direct/none
+                rel = self._rng(p["id"], "relation").choice(["direct", "indirect", "indirect", "none"])
+                out.append({"persona_id": p["id"], "relation": rel, "relation_note": f"[mock] {rel}",
+                            "factors": [] if rel == "none" else p["default_factors"],
+                            "note": "[mock] 기본 요인 사용" if p["default_factors"] and rel != "none" else ""})
+            return {"personas": out}
 
         if tool_name == "reframe_option":
             t = ctx["option_text"]

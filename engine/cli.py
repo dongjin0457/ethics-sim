@@ -53,6 +53,36 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_suite(args: argparse.Namespace) -> int:
+    from .suite import find_scenarios, run_suite
+
+    cfg = load_config(settings=args.settings)
+    only = [x.strip() for x in args.only.split(",")] if args.only else None
+    paths = find_scenarios(Path(args.dir), only)
+    if not paths:
+        print("실행할 시나리오가 없습니다.", file=sys.stderr)
+        return 1
+    out = ROOT / "runs" / f"suite-{args.label}"
+    print(f"{len(paths)}개 시나리오 x {args.repeat}회, 모드 {args.mode}{' (mock)' if args.mock else ''} -> {out}")
+    results = asyncio.run(run_suite(cfg, paths, out, args.mode, args.repeat, args.mock, _ledger(cfg)))
+    cost = sum(r["usage"]["cost_usd"] for r in results)
+    krw = cfg.settings["budget"]["krw_per_usd"]
+    print(f"완료 {len(results)}회, 비용 약 ${cost:.4f} (약 {cost * krw:,.0f}원). 결과: {out}")
+    return 0
+
+
+def cmd_compare(args: argparse.Namespace) -> int:
+    from .suite import compare
+
+    cfg = load_config(settings=args.settings)
+    text = compare(Path(args.a), Path(args.b), cfg.settings["budget"]["krw_per_usd"])
+    print(text)
+    if args.out:
+        Path(args.out).write_text(text + "\n", encoding="utf-8")
+        print(f"\n저장: {args.out}")
+    return 0
+
+
 def cmd_prompts(args: argparse.Namespace) -> int:
     from .show import render_markdown
 
@@ -88,6 +118,21 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--mock", action="store_true", help="API 없이 가짜 응답으로 파이프라인만 확인")
     r.add_argument("--out", default=str(ROOT / "runs"), help="결과 JSON 저장 폴더")
     r.set_defaults(func=cmd_run)
+
+    su = sub.add_parser("suite", help="폴더의 시나리오를 모두 실행")
+    su.add_argument("--dir", default=str(ROOT / "tests" / "scenarios"))
+    su.add_argument("--only", help="쉼표로 구분한 시나리오 id만 실행")
+    su.add_argument("--mode", default="lite", choices=["lite", "full"])
+    su.add_argument("--repeat", type=int, default=1, help="시나리오마다 반복 횟수")
+    su.add_argument("--label", default="latest", help="결과 폴더 이름: runs/suite-<label>")
+    su.add_argument("--mock", action="store_true")
+    su.set_defaults(func=cmd_suite)
+
+    cp = sub.add_parser("compare", help="두 결과 묶음(폴더나 JSON 파일)을 비교")
+    cp.add_argument("a", help="비교 기준(이전) 결과 폴더나 파일")
+    cp.add_argument("b", help="비교 대상(이후) 결과 폴더나 파일")
+    cp.add_argument("--out", help="비교 결과를 텍스트 파일로 저장")
+    cp.set_defaults(func=cmd_compare)
 
     pr = sub.add_parser("prompts", help="실제로 보내는 프롬프트를 펼쳐 보기 (API 호출 없음)")
     pr.add_argument("scenario", help="시나리오 YAML 경로")

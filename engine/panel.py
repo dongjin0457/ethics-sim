@@ -7,7 +7,7 @@ import random
 from . import prompts
 from .config import Config
 from .llm import LLMClient
-from .models import Option, Persona, Reaction, Scenario
+from .models import Option, Persona, PersonaFactors, Reaction, Scenario
 
 
 def groups(personas: list[Persona], size: int, seed: str) -> list[list[Persona]]:
@@ -40,6 +40,7 @@ async def react_group(
     framing: str,
     repeat: int,
     personas: list[Persona],
+    relations: dict[str, PersonaFactors] | None = None,
 ) -> list[Reaction]:
     """인격 묶음 하나의 반응. 빠진 인격이 있으면 그 인격만 다시 묻는다."""
     max_retries = cfg.settings["panel"]["max_retries"]
@@ -50,7 +51,7 @@ async def react_group(
             break
         raw = await client.call_tool(
             model=cfg.settings["models"]["panel"],
-            system=prompts.panel_system(pending),
+            system=prompts.panel_system(pending, relations),
             user=prompts.panel_user(scenario, option.id, option_text),
             tool_name="persona_reactions",
             tool_description="각 인격의 반응을 기록한다.",
@@ -58,6 +59,7 @@ async def react_group(
             max_tokens=1000 * len(pending) + 500,
             mock_context={
                 "personas": [p.model_dump() for p in pending],
+                "relations": {k: v.relation for k, v in (relations or {}).items()},
                 "option_id": option.id,
                 "framing": framing,
                 "repeat": repeat,

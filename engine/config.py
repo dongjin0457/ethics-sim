@@ -31,9 +31,10 @@ class Config:
                 return p
         raise KeyError(pid)
 
-    def weight_for(self, n_factors: int) -> float:
+    def weight_for(self, n_factors: int, relation: str = "direct") -> float:
         w = self.weight_rule
-        return min(w["base"] + w["per_factor"] * n_factors, w["max"])
+        mult = w.get("relation_multiplier", {}).get(relation, 1.0)
+        return round(min(w["base"] + w["per_factor"] * n_factors, w["max"]) * mult, 3)
 
 
 def _read_yaml(path: Path) -> dict[str, Any]:
@@ -42,8 +43,8 @@ def _read_yaml(path: Path) -> dict[str, Any]:
 
 
 def load_config(
-    gates: str = "gates.v1.yaml",
-    factors: str = "factors.v1.yaml",
+    gates: str = "gates.v2.yaml",
+    factors: str = "factors.v2.yaml",
     personas: str = "personas.v1.json",
     settings: str = "settings.v1.yaml",
     config_dir: Path = CONFIG_DIR,

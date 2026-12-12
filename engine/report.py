@@ -15,12 +15,29 @@ STAGE_LABEL = {
 }
 
 
+def expected_ok(expected: str, level: str) -> bool:
+    """기대값 표기: red, not_red, not_green, 또는 정확한 등급 이름."""
+    if expected == "not_red":
+        return level != "red"
+    if expected == "not_green":
+        return level != "green"
+    return level == expected
+
+
 def format_text(r: RunResult, cfg: Config, krw_per_usd: float) -> str:
     L: list[str] = []
     L.append("=" * 64)
     L.append(f"[{r.scenario.title or r.scenario.id}]  모드: {r.mode}{'  (mock)' if r.mock else ''}")
     L.append(f"※ {r.disclaimer}")
     L.append("=" * 64)
+
+    groups: dict[str, list[str]] = {"direct": [], "indirect": [], "none": []}
+    for v in r.vulnerabilities:
+        groups.setdefault(v.relation, []).append(v.persona_id)
+    L.append("\n상황과의 관계")
+    for rel, label in (("direct", "직접 당사자"), ("indirect", "간접 영향"), ("none", "거의 관계없음")):
+        if groups.get(rel):
+            L.append(f"  {label}: {', '.join(groups[rel])}")
 
     weak = [v for v in r.vulnerabilities if v.factors]
     if weak:
@@ -78,6 +95,5 @@ def format_text(r: RunResult, cfg: Config, krw_per_usd: float) -> str:
             exp = r.scenario.expected.get(o.option.id)
             if not exp:
                 continue
-            ok = (o.level == "red") if exp == "red" else (o.level != "red") if exp == "not_red" else (o.level == exp)
-            L.append(f"  {o.option.id}: 기대 {exp} / 결과 {o.level} -> {'일치' if ok else '불일치'}")
+            L.append(f"  {o.option.id}: 기대 {exp} / 결과 {o.level} -> {'일치' if expected_ok(exp, o.level) else '불일치'}")
     return "\n".join(L)

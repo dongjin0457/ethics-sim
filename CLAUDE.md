@@ -24,6 +24,7 @@
 
 - 모든 변경 후 `pytest -q`
 - 파이프라인 확인은 `python -m engine.cli run tests/scenarios/game_macro.yaml --mock` (비용 0원)
+- 검증 세트 전체는 `python -m engine.cli suite --mock`, 실제 실행 결과 비교는 `python -m engine.cli compare <이전 폴더> <이후 폴더>`
 - 실제 API 실행은 사람이 요청할 때만. 월 예산은 7 USD(약 1만 원)
 
 ## 하지 말 것

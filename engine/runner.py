@@ -45,6 +45,7 @@ async def run_scenario(
         )
         gate_by_opt = {g.option_id: g for g in gate_reports}
         passed = [o for o in scenario.options if gate_by_opt[o.id].passed]
+        relations = {v.persona_id: v for v in vulns}
 
         # 2) full 모드면 통과한 선택지만 찬성/반대 쪽 서술을 만든다
         framings_by_opt: dict[str, dict[str, str]] = {}
@@ -62,7 +63,7 @@ async def run_scenario(
                 text = framings_by_opt[o.id][framing]
                 for rep in range(mode_cfg["repeats"]):
                     for grp in panel.groups(cfg.personas, pcfg["group_size"], seed=f"{scenario.id}|{o.id}|{framing}|{rep}"):
-                        jobs.append(limited(panel.react_group(client, cfg, scenario, o, text, framing, rep, grp)))
+                        jobs.append(limited(panel.react_group(client, cfg, scenario, o, text, framing, rep, grp, relations)))
         results = await asyncio.gather(*jobs)
         reactions: list[Reaction] = [r for batch in results for r in batch]
     finally:
